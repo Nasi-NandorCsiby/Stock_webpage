@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { buildData, metrics } from "../signals.mjs";
 import { seal, open } from "../site/crypto.js";
 import { advise, book, period, refreshPrices, DEFAULTS, planValue } from "../site/engine.js";
+import { TEXT } from "../site/i18n.js";
 import { fakeRaw } from "./fake.mjs";
 
 const U = JSON.parse(readFileSync(new URL("../universe.json", import.meta.url)));
@@ -106,3 +107,16 @@ test("a split doesn't change the value", () => {
   assert.ok(Math.abs(book(d2, s).total - v1) < 0.01);
 });
 test("paid plan value", () => assert.deepEqual(planValue(D, "Plus"), { price: 1600, saves: 660 }));
+test("alternatives: up to two, own sectors, all passing", () => {
+  const a = go(D, st()).actions[0], v = a.alts.map(k => D.syms[k]);
+  assert.ok(a.alts.length <= 2 && a.alts.length > 0 && !a.alts.includes(a.sym) && v.every(x => x.rank <= 10));
+  assert.equal(new Set(v.map(x => x.s)).size, v.length);
+});
+test("every text used exists, in both languages with the same blanks", () => {
+  for (const [k, e] of Object.entries(TEXT)) {
+    assert.ok(e.length === 2 && e[0] && e[1], k);
+    assert.deepEqual([...e[0].matchAll(/\{\d\}/g)].map(String).sort(), [...e[1].matchAll(/\{\d\}/g)].map(String).sort(), k);
+  }
+  for (const f of ["app.js", "engine.js"]) for (const [, k] of readFileSync(new URL("../site/" + f, import.meta.url), "utf8").matchAll(/\bt\("([^"]+)"/g)) assert.ok(TEXT[k], k);
+  for (const [, , s] of U.stocks) assert.ok(TEXT[s], s);
+});

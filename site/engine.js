@@ -1,11 +1,12 @@
 // All decisions are made here. Pure functions: data + your records in, suggestions out.
+import { t } from "./i18n.js";
 export const PLANS = {
   Standard: { free: 1, price: 0 }, Plus: { free: 3, price: 1600 }, Premium: { free: 5, price: 3000 },
   Metal: { free: 10, price: 4800 }, Ultra: { free: 10, price: 19500 },
 };
 export const DEFAULTS = {
   plan: "Standard", renewDay: 1, cap: 40000, topUp: 10000, slots: 3, useCore: true,
-  dropPct: 15, maxFeePct: 1, skipped: [],
+  dropPct: 15, maxFeePct: 1, skipped: [], lang: "hu",
 };
 const MIN_ORDER = 5000, FULL_ORDER = 10000, TOP = 10, STALE_DAYS = 7;
 
@@ -82,9 +83,9 @@ export function sellReasons(data, h, s) {
   if (!v || h.sym === data.core) return { sell: false, why: [], watch: null };
   const down = !trendUp(v), low = v.rank > data.count / 2, dropped = h.gain <= -s.dropPct / 100;
   const why = [];
-  if (down) why.push("Its price fell below its 200-day average, so the upward trend has broken.");
-  if (low) why.push(`It dropped to number ${v.rank} of ${data.count} in the ranking.`);
-  if (dropped) why.push(`It is ${pct(h.gain)} since you bought it.`);
+  if (down) why.push(t("trendBroken"));
+  if (low) why.push(t("rankLow", v.rank, data.count));
+  if (dropped) why.push(t("sinceBuy", pct(h.gain)));
   const sell = down && (low || dropped);
   const watch = sell || !why.length ? null : why.join(" ");
   return { sell, why, watch };
@@ -100,7 +101,7 @@ export function advise(data, state, today) {
   const result = () => ({ actions, waiting, notes, freeLeft, period: per, book: b, settings: s });
 
   const age = (Date.parse(today) - Date.parse(data.asOf)) / 864e5;
-  if (age > STALE_DAYS) { notes.push(`Prices are ${Math.floor(age)} days old, so there are no suggestions. Check that the nightly job on GitHub is still running.`); return result(); }
+  if (age > STALE_DAYS) { notes.push(t("stale", Math.floor(age))); return result(); }
 
   // A free order if one is left, otherwise a paid one if the fee is small enough. null = not worth it now.
   const orderFee = amount => {
@@ -113,7 +114,7 @@ export function advise(data, state, today) {
   let cash = b.cash;
   const held = new Map(b.holdings.map(h => [h.sym, h.value]));
   for (const h of b.holdings) {
-    if (!h.priced) { notes.push(`${h.sym} is no longer in the scanned list, so it gets no suggestions.`); continue; }
+    if (!h.priced) { notes.push(t("unlisted", h.sym)); continue; }
     const r = sellReasons(data, h, s);
     if (!r.sell) continue;
     const fee = orderFee(h.value);
@@ -131,22 +132,28 @@ export function advise(data, state, today) {
   const skip = new Set(s.skipped);
   const coreV = data.syms[data.core];
 
+  // Best stocks that pass every check, one per sector, in ranking order.
+  const candidates = () => {
+    if (!marketUp) return [];
+    const sectors = new Set([...held.keys()].map(k => data.syms[k]?.s));
+    return Object.entries(data.syms)
+      .filter(([k, v]) => v.rank && v.rank <= TOP && v.m12 > 0 && trendUp(v) && !held.has(k) && !skip.has(k) && !sectors.has(v.s))
+      .sort((x, y) => x[1].rank - y[1].rank)
+      .filter(([, v]) => !sectors.has(v.s) && sectors.add(v.s));
+  };
+
   const pick = (room) => {
     if (room && s.useCore && !held.has(data.core))
-      return { sym: data.core, why: ["It spreads your money over thousands of companies, so one bad stock hurts less.", "The app keeps one slot for it and never suggests selling it because of a dip."] };
+      return { sym: data.core, why: [t("core1"), t("core2")] };
     if (room && marketUp) {
-      const sectors = new Set([...held.keys()].map(k => data.syms[k]?.s));
-      const best = Object.entries(data.syms)
-        .filter(([k, v]) => v.rank && v.rank <= TOP && v.m12 > 0 && trendUp(v) && !held.has(k) && !skip.has(k) && !sectors.has(v.s))
-        .sort((x, y) => x[1].rank - y[1].rank)[0];
+      const best = candidates()[0];
       if (best) {
         const [sym, v] = best;
-        return { sym, why: [`Number ${v.rank} of ${data.count} for steady growth: ${pct(v.m12)} over 12 months, ${pct(v.m6)} over 6 (latest month left out).`,
-          "Its price is above its 200-day average, so the trend is still up.", `You hold nothing else in ${v.s}.`] };
+        return { sym, why: [t("why1", v.rank, data.count, pct(v.m12), pct(v.m6)), t("why2"), t("why3", t(v.s))] };
       }
     }
     if (room && !marketUp && !s.useCore) return null;
-    const why = room ? (marketUp ? "No new stock passes all the checks right now." : "The world market is below its 200-day average, so the app isn't adding new stocks.") : "All your slots are full, so this evens out your smallest healthy position.";
+    const why = room ? (marketUp ? t("noneNew") : t("marketDown")) : t("slotsFull");
     const ok = [...held].filter(([k]) => k === data.core || (!room && data.syms[k] && trendUp(data.syms[k]) && data.syms[k].rank <= data.count / 2))
       .sort((x, y) => x[1] - y[1])[0];
     return ok ? { sym: ok[0], why: [why] } : null;
@@ -158,22 +165,24 @@ export function advise(data, state, today) {
     const total = available + [...held.values()].reduce((x, y) => x + y, 0);
     let amount = Math.min(available, Math.max(total / s.slots, FULL_ORDER));
     if (available - amount < MIN_ORDER) amount = available;
-    const p = pick(held.size < s.slots);
+    const room = held.size < s.slots, p = pick(room);
     if (!p) break;
     const fee = orderFee(amount);
     if (fee === null) break;
     amount = Math.floor(amount - fee);
     const newMoney = Math.max(0, Math.ceil(amount + fee - cash));
-    actions.push({ type: "buy", ...p, amount, fee, newMoney });
+    // Up to two other choices for the same order.
+    const alts = room ? candidates().map(([k]) => k).filter(k => k !== p.sym).slice(0, 2) : [];
+    actions.push({ type: "buy", ...p, amount, fee, newMoney, alts });
     cash = Math.max(0, cash - amount - fee); fresh -= newMoney;
     held.set(p.sym, (held.get(p.sym) ?? 0) + amount);
     if (actions.length >= 10) break;
   }
 
   if (!actions.length) {
-    if (freeLeft === 0 && cash + fresh >= MIN_ORDER) notes.push(`Your free orders are used up. A paid order would cost too much at this size, so wait until ${per.next}.`);
-    else if (cash + fresh < MIN_ORDER) notes.push(b.added >= s.cap ? "Your holdings look fine and your money is invested." : "There isn't enough cash for a sensible order this month.");
-    else notes.push("Nothing passes all the checks, so holding cash is the plan for now.");
+    if (freeLeft === 0 && cash + fresh >= MIN_ORDER) notes.push({ until: per.next });
+    else if (cash + fresh < MIN_ORDER) notes.push(b.added >= s.cap ? t("allFine") : t("noCash"));
+    else notes.push(t("holdCash"));
   }
   return result();
 }

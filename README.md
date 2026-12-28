@@ -24,7 +24,7 @@ After that it runs on weekdays at 22:17 UTC.
 
 ## Each month
 
-Open the page on a weekday. If it suggests something, do it in Revolut, then tap "I bought it" or "I sold it". If it says "Nothing to do", close it.
+The page is in Hungarian; switch to English under Beállítások (Settings) or on the login screen. Open it on a weekday. If it suggests something, do it in Revolut, then tap "I bought it" or "I sold it". The alternatives under a purchase use the same order, so pick only one. If it says "Nothing to do", close it.
 
 ## The rules
 

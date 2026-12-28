@@ -36,3 +36,4 @@ dialog::backdrop{background:#0008}
 .warn{background:var(--tint);border-color:transparent}
 [hidden]{display:none!important}
 .card>.row:first-child{padding-top:0}.card>.row:last-child{padding-bottom:0}
+.alts{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}.alts h4{margin:0 0 2px;font-size:1rem}.alts .row{align-items:center}.alts .row:last-child{padding-bottom:0}nav button{font-size:.88rem}
