@@ -1,0 +1,21 @@
+{
+  "core": { "sym": "VT", "name": "World ETF", "buyAs": "Vanguard FTSE All-World (VWCE) or iShares Core MSCI World" },
+  "stocks": [
+    ["AAPL","Apple","Technology"],["MSFT","Microsoft","Technology"],["NVDA","Nvidia","Technology"],["AVGO","Broadcom","Technology"],
+    ["ORCL","Oracle","Technology"],["CRM","Salesforce","Technology"],["ADBE","Adobe","Technology"],["AMD","AMD","Technology"],
+    ["CSCO","Cisco","Technology"],["IBM","IBM","Technology"],["QCOM","Qualcomm","Technology"],["TXN","Texas Instruments","Technology"],
+    ["GOOGL","Alphabet (Google)","Communication"],["META","Meta","Communication"],["NFLX","Netflix","Communication"],
+    ["DIS","Disney","Communication"],["TMUS","T-Mobile US","Communication"],["VZ","Verizon","Communication"],
+    ["AMZN","Amazon","Consumer"],["TSLA","Tesla","Consumer"],["HD","Home Depot","Consumer"],["MCD","McDonald's","Consumer"],
+    ["NKE","Nike","Consumer"],["BKNG","Booking Holdings","Consumer"],
+    ["WMT","Walmart","Everyday goods"],["COST","Costco","Everyday goods"],["PG","Procter & Gamble","Everyday goods"],
+    ["KO","Coca-Cola","Everyday goods"],["PEP","PepsiCo","Everyday goods"],
+    ["LLY","Eli Lilly","Healthcare"],["UNH","UnitedHealth","Healthcare"],["JNJ","Johnson & Johnson","Healthcare"],
+    ["ABBV","AbbVie","Healthcare"],["MRK","Merck","Healthcare"],["TMO","Thermo Fisher","Healthcare"],
+    ["BRK.B","Berkshire Hathaway B","Finance"],["JPM","JPMorgan Chase","Finance"],["V","Visa","Finance"],
+    ["MA","Mastercard","Finance"],["BAC","Bank of America","Finance"],["GS","Goldman Sachs","Finance"],
+    ["GE","GE Aerospace","Industry"],["CAT","Caterpillar","Industry"],["DE","Deere","Industry"],["BA","Boeing","Industry"],
+    ["UNP","Union Pacific","Industry"],
+    ["XOM","ExxonMobil","Energy"],["CVX","Chevron","Energy"],["LIN","Linde","Materials"],["NEE","NextEra Energy","Utilities"]
+  ]
+}

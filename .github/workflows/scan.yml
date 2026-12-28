@@ -1,0 +1,42 @@
+name: Nightly scan
+on:
+  schedule:
+    - cron: "17 22 * * 1-5"   # weekdays 22:17 UTC, after the US market closes
+  workflow_dispatch:           # adds the "Run workflow" button
+permissions:
+  contents: write              # save the monthly ranking
+  pages: write
+  id-token: write
+concurrency:
+  group: scan
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: node --test
+      - run: node scan.mjs
+        env:
+          TWELVE_DATA_KEY: ${{ secrets.TWELVE_DATA_KEY }}
+          PAGE_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
+      - name: Save this month's ranking
+        run: |
+          git add history
+          if ! git diff --cached --quiet; then
+            git -c user.name=stock-watcher -c user.email=stock-watcher@users.noreply.github.com commit -m "Monthly ranking"
+            git push
+          fi
